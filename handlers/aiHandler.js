@@ -555,7 +555,7 @@ try {
   knowledgeChunks = buildKnowledgeChunks(knowledgeBasePages);
   searchIndex = buildSearchIndex(knowledgeChunks);
 
-  const skippedJunk = knowledgeBasePages.filter(isJunkPage).length;
+  const skippedJunk = knowledgeBasePages.filter(isJunkKnowledgePage).length;
   console.log(`Knowledge base loaded: ${knowledgeBasePages.length} pages -> ${knowledgeChunks.length} searchable chunks (${skippedJunk} junk pages skipped).`);
 } catch (error) {
   console.error('Failed to load knowledge base:', error);
