@@ -1,0 +1,80 @@
+[
+  {
+    "url": "app://faq/attendance-mark",
+    "title": "Mobile app FAQ: How to mark attendance (Attendance kaise lagaye)",
+    "keywords": ["mark attendance", "attendance", "attendance kaise lagaye", "attendence", "projects", "project card", "project section", "punch in", "punch out"],
+    "content": "Question: How do I mark attendance? Attendance kaise lagaye?\nKeywords: mark attendance, attendance, attendence, Projects, Project Card, Project Section, punch in, punch out.\nEnglish answer: You can mark your attendance by going to the Projects section in the bottom navigation bar. Alternatively, tap any Project Card or the Project Section directly on the Home Screen to open Projects and mark your attendance.\nHinglish answer: Aap bottom navigation bar mein Projects section par jaakar apni attendance laga sakte hain. Iske alawa, Home Screen par kisi bhi Project Card ya Project Section par click karke Projects mein ja sakte hain aur wahan apni attendance mark kar sakte hain."
+  },
+  {
+    "url": "app://faq/projects",
+    "title": "Mobile app FAQ: Where to find my projects (Mere projects kahan milenge)",
+    "keywords": ["projects", "my projects", "mere projects kahan milenge", "project section", "home screen"],
+    "content": "Question: Where can I find my projects? Mere projects kahan milenge?\nKeywords: projects, my projects, project section, Home Screen.\nEnglish answer: You can find all your assigned projects in the Project Section on the Home Screen, or by tapping Projects in the bottom navigation bar. From there, open any project to view details or mark your attendance.\nHinglish answer: Aapko apne saare projects Home Screen ke Project Section mein mil jayenge. Aap bottom navigation bar mein Projects par click karke bhi apne sabhi projects dekh sakte hain aur yahin se attendance bhi mark kar sakte hain."
+  },
+  {
+    "url": "app://faq/profile",
+    "title": "Mobile app FAQ: How to edit my profile (Apni profile edit kaise karu)",
+    "keywords": ["profile", "edit profile", "apni profile edit kaise karu", "profile icon", "app bar"],
+    "content": "Question: How do I view or edit my profile? Apni profile edit kaise karu?\nKeywords: profile, edit profile, Profile icon, top App Bar, bottom navigation bar.\nEnglish answer: To view or edit your profile, tap the Profile icon in the top App Bar, or select the Profile section from the bottom navigation bar.\nHinglish answer: Aap apni profile dekhne aur edit karne ke liye top App Bar mein Profile section par ja sakte hain, ya bottom navigation bar mein Profile par click kar sakte hain."
+  },
+  {
+    "url": "app://faq/offline-audit",
+    "title": "Mobile app FAQ: How to do an Offline Audit (Offline audit kaise karu)",
+    "keywords": ["offline audit", "offline audit kaise karu", "left side drawer", "offline audit center"],
+    "content": "Question: How do I do an Offline Audit? Offline audit kaise karu?\nKeywords: Offline Audit, Left Side Drawer, Offline Audit Center.\nEnglish answer: Start an offline audit by tapping Offline Audit on the Home Screen. Alternatively, open the Left Side Drawer menu and tap the Offline Audit Center button.\nHinglish answer: Aap Home Screen par Offline Audit par click karke offline audit kar sakte hain. Iske alawa, Left Side Drawer open karke Offline Audit Center button par click karein."
+  },
+  {
+    "url": "app://faq/online-audit",
+    "title": "Mobile app FAQ: How to do an Online Audit (Online audit kaise karu)",
+    "keywords": ["online audit", "online audit kaise karu", "left side drawer", "online audit center"],
+    "content": "Question: How do I do an Online Audit? Online audit kaise karu?\nKeywords: Online Audit, Left Side Drawer, Online Audit Center.\nEnglish answer: Start an online audit by tapping Online Audit on the Home Screen. Alternatively, open the Left Side Drawer menu and tap the Online Audit Center button.\nHinglish answer: Aap Home Screen par Online Audit par click karke online audit kar sakte hain. Iske alawa, Left Side Drawer open karke Online Audit Center button par click karein."
+  },
+  {
+    "url": "app://faq/news",
+    "title": "Mobile app FAQ: What is the News section for? (News section kya hai)",
+    "keywords": ["news", "news section", "news section kya hai", "updates", "announcements", "notifications", "exam centers"],
+    "content": "Question: What is the News section for? News section kya hai?\nKeywords: News, updates, announcements, notifications, exam centers, upcoming exams.\nEnglish answer: The News section provides important updates, announcements, and notifications specifically related to exam centers and upcoming exams.\nHinglish answer: News section mein aapko exam centers aur exams se judi sabhi important updates aur notifications milengi."
+  },
+  {
+    "url": "app://faq/help-support",
+    "title": "Mobile app FAQ: How to get Help and Support (Help and support kaise milegi)",
+    "keywords": ["help", "support", "help and support", "technical issue", "attendance query", "coordinator"],
+    "content": "Question: How do I get Help and Support? Help and support kaise milegi?\nKeywords: Help & Support, technical issue, attendance query, coordinator, support team.\nEnglish answer: For technical issues, attendance queries, or general assistance, use the Help & Support option in the app or contact your assigned coordinator or support team directly.\nHinglish answer: Kisi bhi technical problem ya attendance se judi query ke liye app ke Help & Support section ka use karein ya apni support team ya coordinator se directly connect karein."
+  },
+  {
+    "url": "app://faq/reset-password",
+    "title": "Mobile app FAQ: How to change my password (Password change kaise karu)",
+    "keywords": ["password", "change password", "reset password", "passchanword", "password change kaise karu", "settings", "left side drawer"],
+    "content": "Question: How do I change my password? Password change kaise karu?\nKeywords: password, reset password, passchanword, Settings, Left Side Drawer.\nEnglish answer: Open the Left Side Drawer, tap Settings, and select Reset Password from the dropdown menu.\nHinglish answer: Apna password change karne ke liye Left Side Drawer open karein, phir Settings button par click karein. Settings ke dropdown mein Reset Password option par click karke password change karein."
+  },
+  {
+    "url": "app://faq/view-attendance",
+    "title": "Mobile app FAQ: How to view attendance (Attendance kaise dekhe)",
+    "keywords": ["view attendance", "attendance history", "attendance kaise dekhe", "projects", "view button"],
+    "content": "Question: How do I view attendance? View attendance / attendance kaise dekhe?\nKeywords: attendance history, Projects, View button, attendance details.\nEnglish answer: To check attendance history and details, go to Projects in the bottom navigation bar and tap the View button on your project.\nHinglish answer: Apni attendance dekhne ke liye bottom navigation bar mein Projects section par jaayein. Apne project ke View button par click karke attendance aur related details check karein."
+  },
+  {
+    "url": "app://faq/punch-out-restriction",
+    "title": "Mobile app FAQ: Error Punch out after 60 min (Punch out time restriction)",
+    "keywords": ["punch out after 60 min", "punchout", "60 minutes", "punch out restriction", "punch in"],
+    "content": "Question: What does the message Punch out after 60 min mean?\nKeywords: Punch out after 60 min, Punch In, Punch Out, 60 minutes, minimum duration.\nEnglish answer: You have successfully Punched In. You can only Punch Out after the required minimum duration, such as 60 minutes, from your Punch In time is complete. Wait until the timer or required duration finishes, then try again.\nHinglish answer: Aapne successfully Punch In kar liya hai. Punch In ke baad required time, jaise 60 minutes, poora hone par hi Punch Out kar sakte hain. Kripya diye gaye time ka wait karein, phir Punch Out karein."
+  },
+  {
+    "url": "app://faq/project-status",
+    "title": "Mobile app FAQ: Project or exam status meanings (In Progress, Not Started, Completed, Canceled)",
+    "keywords": ["status", "satatd", "project status", "exam status", "not started", "in progress", "completed", "canceled"],
+    "content": "Question: What do project or exam statuses mean? Project status meanings: Not Started, In Progress, Completed, Canceled. Keywords: status, satatd, exam status.\nEnglish answer: Not Started means the exam or project has not begun yet. In Progress means it is currently ongoing. Completed means it has finished. Canceled means it has been canceled and will not take place.\nHinglish answer: Not Started ka matlab exam abhi start nahi hua. In Progress ka matlab exam abhi chal raha hai. Completed ka matlab exam complete ho gaya hai. Canceled ka matlab exam cancel ho gaya hai aur ab nahi hoga."
+  },
+  {
+    "url": "app://faq/regularize-attendance",
+    "title": "Mobile app FAQ: How to regularize attendance (Attendance regularize kaise kare)",
+    "keywords": ["regularize attendance", "attendance regularization", "attendance regularize kaise kare", "view", "regularize", "photo upload"],
+    "content": "Question: How do I regularize attendance? Attendance regularize kaise kare?\nKeywords: Projects, View, Regularize, required details, photo upload, regularization request.\nEnglish answer: Go to Projects, tap the View button on your project, and click Regularize. Fill in the required details, upload the necessary photo, and submit your request.\nHinglish answer: Attendance regularize karne ke liye Projects section mein jaayein aur project ke View button par click karein. Regularize button par click karke required details aur photo upload karein, phir request submit karein."
+  },
+  {
+    "url": "app://faq/salary-deduction",
+    "title": "Mobile app FAQ: Salary deduction for Absent, Late Mark, or missed punch",
+    "keywords": ["absent", "late mark", "missed punch", "punch in", "punch out", "salary deduction", "attendance issue"],
+    "content": "Question: What happens if I am Absent, get a Late Mark, or miss Punch In or Punch Out?\nKeywords: Absent, Late Mark, missed punch, salary deduction, attendance issue.\nEnglish answer: Attendance issues such as Absent, Late Mark, or failing to Punch In or Punch Out may result in money being deducted from your salary. Regularize your attendance on time or contact your team or coordinator for assistance.\nHinglish answer: Agar aap Absent, Late Mark, Punch In nahi kiya, ya Punch Out nahi kiya jaise attendance issues face karte hain, toh salary se paise deduct ho sakte hain. Time par attendance regularize karein ya zyada jaankari ke liye apni team se connect karein."
+  }
+]

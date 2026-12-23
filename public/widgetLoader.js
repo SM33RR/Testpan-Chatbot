@@ -27,14 +27,35 @@
    * /widgetLoader.js
    *
    * But widget.html may be opened as:
-   * /widget.html?site=bmtc
+   * /widget.html?app=bmtc
    *
-   * Therefore, first check the loader script URL, then check the
-   * current page URL for the site parameter.
+   * Therefore, check the current page URL first, then the loader script URL.
+   * This lets each app page override a shared/cached loader URL.
    */
+  const pageParams = new URLSearchParams(window.location.search);
+  const appParam =
+    pageParams.get('app') ||
+    thisScript.getAttribute('data-app') ||
+    scriptUrl.searchParams.get('app');
   const siteParam =
-    scriptUrl.searchParams.get('site') ||
-    new URLSearchParams(window.location.search).get('site');
+    pageParams.get('site') ||
+    thisScript.getAttribute('data-site') ||
+    scriptUrl.searchParams.get('site');
+  const profileParam = appParam || siteParam;
+  const requestedProfile =
+    profileParam && String(profileParam).toLowerCase() !== 'true'
+      ? profileParam
+      : window.location.hostname;
+  const normalizedProfile = String(requestedProfile).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isManpower = normalizedProfile === 'manpower' ||
+    normalizedProfile === 'mpx' ||
+    normalizedProfile.includes('manpowerx');
+  const isTestpan = normalizedProfile === 'testpan' ||
+    normalizedProfile === 'testpanindia' ||
+    normalizedProfile.includes('testpanindia');
+  const isBmtc = normalizedProfile === 'bmtc' ||
+    normalizedProfile.includes('bookmytestcenter') ||
+    normalizedProfile.includes('bookmytestcentre');
 
   const widgetPosition = thisScript.getAttribute('data-position') || 'bottom-right';
   const autoOpen = thisScript.getAttribute('data-auto-open') === 'true';
@@ -44,17 +65,22 @@
   const cacheBuster = `v=${new Date().getTime()}`;
 
   const assets = {
-    socketio: 'https://cdn.socket.io/4.7.2/socket.io.min.js',
+    socketio: `${serverUrl}/socket.io/socket.io.js`,
     css: `${serverUrl}/style.css?${cacheBuster}`,
-    marked: 'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
+    marked: `${serverUrl}/vendor/marked.umd.js?v=18.0.12`,
+    purify: `${serverUrl}/vendor/purify.min.js`,
     widget: `${serverUrl}/chatWidget.js?${cacheBuster}`,
   };
 
   // Create widget elements
   const launcher = document.createElement('button');
   launcher.id = 'testpan-chat-launcher';
-  launcher.className = 'testpan-launcher';
-  launcher.style.backgroundColor = primaryColor;
+  launcher.className =
+    `testpan-launcher${isManpower ? ' manpower-theme' : ''}`;
+  if (isManpower) {
+    launcher.type = 'button';
+  }
+  if (!isManpower) launcher.style.backgroundColor = primaryColor;
   launcher.innerHTML = `
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2Z" fill="white"/>
@@ -63,11 +89,15 @@
 
   const iframeContainer = document.createElement('div');
   iframeContainer.id = 'testpan-chat-iframe-container';
-  iframeContainer.className = `testpan-iframe-container ${widgetPosition}`;
+  iframeContainer.className =
+    `testpan-iframe-container ${widgetPosition}${isManpower ? ' manpower-theme' : ''}${isTestpan ? ' testpan-theme' : ''}${isBmtc ? ' bmtc-theme' : ''}`;
 
   const iframe = document.createElement('iframe');
   iframe.id = 'testpan-chat-iframe';
-  iframe.src = `${serverUrl}/widget.html?site=${siteParam || ''}&${cacheBuster}`;
+  iframe.src = `${serverUrl}/widget.html?app=${encodeURIComponent(profileParam || '')}&${cacheBuster}`;
+  // Sandbox: the chat may run its own scripts but can never navigate the host page away.
+  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+  iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   iframe.style.border = 'none';
   iframe.style.width = '100%';
   iframe.style.height = '100%';
@@ -133,12 +163,13 @@
 
     window.TESTPAN_CHAT_CONFIG = {
       serverUrl: serverUrl,
-      site: siteParam || window.location.hostname
+      site: profileParam || window.location.hostname
     };
 
     // Chain script loading for non-iframe context
     loadScript(assets.socketio)
       .then(() => loadScript(assets.marked))
+      .then(() => loadScript(assets.purify))
       .then(() => loadScript(assets.widget))
       .catch(error => console.error('Testpan Chat Widget failed to load a critical script:', error));
   }
