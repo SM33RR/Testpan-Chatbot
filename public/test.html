@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Testpan India - Examination Services</title>
+    <link rel="stylesheet" href="/style.css?v=3.17.0">
     <style>
         * {
             margin: 0;
@@ -198,8 +199,8 @@
         <div class="container">
             <nav class="nav">
                 <div class="logo">
-                    <!-- Try to load custom logo image first -->
-                    <img id="bot-logo" src="/logo.png" alt="Testpan Logo" style="display: none;" onerror="document.getElementById('header-logo-svg').style.display='block'; this.style.display='none';" onload="document.getElementById('header-logo-svg').style.display='none'; this.style.display='block';" />
+                    <!-- Logo image: testPage.js sets the source and swaps in the SVG if it fails to load -->
+                    <img id="bot-logo" alt="Testpan Logo" style="display: none;" />
                     <svg id="header-logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="16" cy="16" r="16" fill="white"/>
                         <path d="M16 8C11.58 8 8 11.58 8 16C8 20.42 11.58 24 16 24C20.42 24 24 20.42 24 16C24 11.58 20.42 8 16 8ZM17 19H15V17H17V19ZM17 15H15V11H17V15Z" fill="#0052A3"/>
@@ -262,37 +263,14 @@
         </div>
     </footer>
 
-    <!-- Chat Widget Script -->
+    <!--
+      SECURITY: no CDN scripts and no inline scripts/handlers on this page.
+      Everything is served by our own server. Order matters.
+    -->
     <script src="/socket.io/socket.io.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script>
-        (() => {
-            const requested = new URLSearchParams(window.location.search).get('site');
-            const aliases = { bmtc: 'bmtc', bookmytestcenter: 'bmtc', manpower: 'manpower', manpowerx: 'manpower' };
-            const site = aliases[String(requested || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || 'testpan';
-            const profiles = {
-                testpan: { name: 'Testpan India', logo: '/logo.png' },
-                bmtc: { name: 'BookMyTestCenter', logo: '/logo2.png' },
-                manpower: { name: 'ManpowerX', logo: '/logo3.png' }
-            };
-            const profile = profiles[site];
-            window.TESTPAN_CHAT_SITE = site;
-            document.getElementById('bot-logo').src = profile.logo;
-            document.getElementById('site-name').textContent = profile.name;
-            document.title = `${profile.name} - Support`;
-        })();
-
-        // Dynamically add cache-busting query strings to the script and stylesheet
-        // to ensure the browser always loads the latest version during development.
-        const cacheBuster = `v=${new Date().getTime()}`;
-        const chatWidgetScript = document.createElement('script');
-        chatWidgetScript.src = `/chatWidget.js?${cacheBuster}`;
-        document.body.appendChild(chatWidgetScript);
-
-        const styleSheet = document.createElement('link');
-        styleSheet.rel = 'stylesheet';
-        styleSheet.href = `/style.css?${cacheBuster}`;
-        document.head.appendChild(styleSheet);
-    </script>
+    <script src="/vendor/marked.umd.js?v=18.0.12"></script>
+    <script src="/vendor/purify.min.js?v=3"></script>
+    <script src="/testPage.js?v=3.1.0"></script>
+    <script src="/chatWidget.js?v=3.12.0"></script>
 </body>
 </html>

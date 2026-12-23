@@ -7,7 +7,7 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const modelId = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const modelId = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const probeApi = process.env.SMOKE_PROBE === '1';
 
 if (probeApi) {

@@ -3,6 +3,15 @@ import FirecrawlApp from '@mendable/firecrawl-js';
 import fs from 'fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
+import { getAppKnowledgeRecords } from '../config/appCatalog.js';
+import { BMTC_FACTS_RECORD } from '../config/bmtcFacts.js';
+import { mergeKnowledgeBase } from '../config/knowledgeBaseMerge.js';
+import { RESTORED_TESTPAN_PAGES } from '../config/restoredTestpanPages.js';
+import {
+  TESTPAN_CLIENTS_RECORD,
+  TESTPAN_LEADERSHIP_RECORD,
+  TESTPAN_MEENAKSHI_RECORD
+} from '../config/testpanFacts.js';
 dotenv.config();
 
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY });
@@ -65,6 +74,39 @@ const STATIC_SOCIAL_FALLBACK_DATA = [
   { site: 'BookMyTestCenter', url: 'https://bookmytestcenter.com', source_domain: 'bookmytestcenter.com', channels: {} },
   { site: 'ManpowerX', url: 'https://manpowerx.co.in', source_domain: 'manpowerx.co.in', channels: {} }
 ];
+
+const STATIC_TESTPAN_FACTS = {
+  url: 'https://testpanindia.com/#network-and-client-facts',
+  title: 'Testpan India - Network figures and client examples',
+  content: `Testpan India website-reported network figures:
+- 17 countries
+- 523 cities
+- 672,134 seats
+- 3,587 examination centers
+- 61 active clients
+
+The official Testpan clients page displays client logos/names including Aptech, Armezo, Automation Anywhere, Anglo Eastern, Dr Bhatia, Eduquity, LE, Ginger, Law School Admission, Manav Rachna, NSE, Qdesq, and TCS iON. These are examples from the logos with readable labels, not a complete or necessarily current client list. The page also displays additional logos without readable text labels.
+
+Sources: https://testpanindia.com/ and https://testpanindia.com/clients/`,
+  source_domain: 'testpanindia.com',
+  page_depth: 0,
+  source_type: 'curated-site-facts'
+};
+
+function injectTestpanFacts(knowledgeData) {
+  knowledgeData.push(STATIC_TESTPAN_FACTS);
+}
+
+async function loadMobileAppFaq() {
+  const faqPath = path.resolve('mobileAppFaq.json');
+  const faq = JSON.parse(await fs.readFile(faqPath, 'utf8'));
+  return faq.map(item => ({
+    ...item,
+    source_domain: 'mobile-app',
+    page_depth: 0,
+    source_type: 'curated-faq'
+  }));
+}
 
 function getFooterMarkup(markup, isHtml) {
   if (!markup) return '';
@@ -437,11 +479,21 @@ async function updateKnowledgeBase() {
     }
   }
 
+  injectTestpanFacts(knowledgeData);
+  knowledgeData.push(BMTC_FACTS_RECORD);
+  knowledgeData.push(
+    ...RESTORED_TESTPAN_PAGES,
+    TESTPAN_LEADERSHIP_RECORD,
+    TESTPAN_CLIENTS_RECORD,
+    TESTPAN_MEENAKSHI_RECORD
+  );
+  knowledgeData.push(...getAppKnowledgeRecords());
+  knowledgeData.push(...await loadMobileAppFaq());
   injectStaticSocialFallback(knowledgeData);
 
-  // Remove duplicates and sort by source domain (priority: manpowerx.co.in)
-  const uniqueData = deduplicatePages(knowledgeData);
-  const sortedData = uniqueData.sort((a, b) => {
+  // Keep existing records and add only records whose source URL/content is new.
+  const newData = mergeKnowledgeBase([], knowledgeData);
+  const sortedNewData = newData.sort((a, b) => {
     // Prioritize manpowerx.co.in content
     if (a.source_domain === 'manpowerx.co.in') return -1;
     if (b.source_domain === 'manpowerx.co.in') return 1;
@@ -449,13 +501,20 @@ async function updateKnowledgeBase() {
   });
 
   const kbPath = path.resolve('knowledgeBase.json');
-  await fs.writeFile(kbPath, JSON.stringify(sortedData, null, 2));
-  console.log(`\n✅ Successfully updated knowledgeBase.json`);
-  console.log(`   Total unique pages: ${sortedData.length}`);
-  console.log(`   Pages by source:`);
+  const existingData = JSON.parse(await fs.readFile(kbPath, 'utf8'));
+  const mergedData = mergeKnowledgeBase(existingData, sortedNewData);
+  const addedCount = mergedData.length - existingData.length;
+  await fs.writeFile(kbPath, JSON.stringify(mergedData, null, 2));
+  console.log(`\n✅ Added ${addedCount} new records to knowledgeBase.json`);
+  console.log(`   Existing records preserved: ${existingData.length}`);
+  console.log(`   Total records: ${mergedData.length}`);
+  console.log(`   Records by source:`);
   WEBSITES.forEach(site => {
-    const count = sortedData.filter(p => p.source_domain === new URL(site.url).hostname).length;
-    console.log(`   - ${site.description}: ${count} pages`);
+    const domain = new URL(site.url).hostname;
+    const count = mergedData.filter(p =>
+      p.source_domain === domain || p.source_domain?.endsWith(`.${domain}`)
+    ).length;
+    console.log(`   - ${site.description}: ${count} records`);
   });
 }
 
@@ -473,19 +532,7 @@ function calculatePageDepth(pageUrl, rootUrl) {
   }
 }
 
-/**
- * Remove duplicate pages based on URL and content similarity
- */
-function deduplicatePages(pages) {
-  const seen = new Map();
-  return pages.filter(page => {
-    const key = page.url.toLowerCase();
-    if (seen.has(key)) {
-      return false;
-    }
-    seen.set(key, true);
-    return true;
-  });
-}
-
-updateKnowledgeBase().catch(console.error);
+updateKnowledgeBase().catch(error => {
+  console.error('Failed to add crawl results to knowledgeBase.json:', error);
+  process.exitCode = 1;
+});

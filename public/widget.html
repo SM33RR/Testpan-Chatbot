@@ -10,6 +10,19 @@
 
     <title>Chat Widget</title>
 
+    <!--
+      SECURITY: nothing on this page comes from a third-party CDN, and there is
+      no inline <script>, so a strict Content-Security-Policy ("script-src 'self'")
+      can be enforced. Every library is served by our own server:
+        /socket.io/socket.io.js      -> served automatically by the socket.io package
+        /vendor/marked.umd.js        -> node_modules/marked/lib/marked.umd.js
+        /vendor/purify.min.js        -> node_modules/dompurify/dist/purify.min.js
+
+      The ?v= values are cache-busters. Bump them whenever you change the file
+      (or upgrade the package), so browsers and any hosting CDN fetch the new copy.
+    -->
+    <link rel="stylesheet" href="/style.css?v=3.17.0">
+
     <style>
         /* Ensure the widget container fills the iframe */
         html,
@@ -25,95 +38,27 @@
 </head>
 
 <body>
-    <!-- Dependencies for the chat widget -->
-    <script>
-        const cacheBuster = `v=${new Date().getTime()}`;
+    <noscript>
+        <div style="text-align: center; padding: 20px; font-family: sans-serif; color: #888;">
+            Chat needs JavaScript to run.
+        </div>
+    </noscript>
 
-        /**
-         * Sequentially loads an array of scripts, ensuring order of execution.
-         * This prevents race conditions where chatWidget.js runs before its
-         * dependencies. Each entry can be either a single URL string, or an
-         * array of URLs to try in order (first success wins) — used below
-         * for marked, so a single bad CDN URL degrades to a fallback instead
-         * of taking the whole widget down (see the outage this was added
-         * after: a version-pinned CDN URL for marked briefly failed to
-         * resolve while jsDelivr caught up with a very recent release).
-         */
-        function loadOneScript(scriptSrc) {
-            return new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = scriptSrc;
-                script.onload = resolve;
-                script.onerror = () => reject(new Error(`Failed to load script: ${scriptSrc}`));
-                document.head.appendChild(script);
-            });
-        }
+    <!-- Order matters: chatWidget.js needs all three libraries loaded first. -->
+    <script src="/socket.io/socket.io.js"></script>
 
-        function loadScriptsSequentially(scripts) {
-            return scripts.reduce((promise, entry) => {
-                return promise.then(() => {
-                    const candidates = Array.isArray(entry) ? entry : [entry];
-                    return candidates.reduce((chain, url, i) => {
-                        return chain.catch(err => {
-                            if (i === 0) throw err; // first candidate, nothing to fall back from yet
-                            console.warn(`[widget] falling back after failed load: ${candidates[i - 1]} -> ${url}`);
-                            return loadOneScript(url);
-                        });
-                    }, loadOneScript(candidates[0]));
-                });
-            }, Promise.resolve());
-        }
+    <!--
+      marked stays pinned to the exact version this project was tested with
+      (18.0.12). Its renderer API changed in v13, and chatWidget.js handles both
+      shapes, but upgrade deliberately: check
+      https://github.com/markedjs/marked/security/advisories and re-test link
+      rendering before changing the version in package.json.
+    -->
+    <script src="/vendor/marked.umd.js?v=18.0.12"></script>
 
-        // Load the stylesheet immediately.
-        const style = document.createElement('link');
-        style.rel = 'stylesheet';
-        style.href = `/style.css?${cacheBuster}`;
-        document.head.appendChild(style);
+    <!-- DOMPurify: cleans every bot/user message before it is shown. -->
+    <script src="/vendor/purify.min.js?v=3"></script>
 
-        // Define the scripts to be loaded in order.
-        //
-        // marked is pinned to an exact version (18.0.12), not the unpinned
-        // "latest" this used to load. That unpinned URL is what let marked's
-        // v13 breaking change (renderer.link's function signature) silently
-        // reach production with no warning: the code in chatWidget.js was
-        // written for the old API, and every markdown link in a static bot
-        // message started rendering as literal "undefined" text the moment
-        // marked's CDN "latest" crossed that version boundary, with no
-        // deploy on this project's end at all. Bump this version
-        // deliberately (and re-test link rendering) rather than letting it
-        // drift automatically. Also worth knowing: marked 18.0.0 had a
-        // disclosed critical DoS vulnerability (a 3-byte input could hang
-        // the browser tab via infinite recursion) -- 18.0.12 is a later
-        // patch, but double check
-        // https://github.com/markedjs/marked/security/advisories before
-        // deploying if this version is ever bumped again.
-        //
-        // The path is also fixed: `marked.min.js` (the old bare filename)
-        // is no longer how marked's own docs say to load it from a CDN --
-        // every current example in marked's README, homepage, and its
-        // official extension packages uses `lib/marked.umd.js` instead.
-        // A same-origin fallback to the fully unpinned URL is included so
-        // that if this specific pinned path or version ever has a transient
-        // CDN resolution issue again, the widget degrades to "may have a
-        // different marked version than intended" rather than not loading
-        // at all.
-        const scriptsToLoad = [
-            `/socket.io/socket.io.js?${cacheBuster}`,
-            [
-                `https://cdn.jsdelivr.net/npm/marked@18.0.12/lib/marked.umd.js?${cacheBuster}`,
-                `https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js?${cacheBuster}`
-            ],
-            `/chatWidget.js?${cacheBuster}`
-        ];
-
-        // Execute the loader.
-        loadScriptsSequentially(scriptsToLoad).catch(error => {
-            console.error("Critical error loading chat widget scripts:", error);
-            // Optionally, display an error message to the user in the iframe.
-            document.body.innerHTML = '<div style="text-align: center; padding: 20px; font-family: sans-serif; color: #888;">Chat could not be loaded.</div>';
-        });
-    </script>
-
-
+    <script src="/chatWidget.js?v=3.12.0"></script>
 </body>
 </html>

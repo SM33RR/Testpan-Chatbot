@@ -4,6 +4,11 @@
  * AI provider is unavailable.
  */
 const REPLACEMENTS = [
+  [/\b(?:kasie|aksie|kaise|kase|kese|kaisee)\b/g, 'kaise'],
+  [/\b(?:kahan|kaha|kahaan)\b/g, 'kahan'],
+  [/\bpasschanword\b/g, 'password'],
+  [/\bsatatd\b/g, 'status'],
+  [/\battendence\b/g, 'attendance'],
   [/\breg+ist?e?r?\b|\bregster\b|\bregistrtion\b|\bregistation\b/g, 'register'],
   [/\b(?:bok|boook|boking|bookin)\b/g, 'book'],
   [/\btest\s*(?:cntr|centr|centre|center)\b/g, 'test center'],
@@ -56,15 +61,33 @@ export function normalizeUserQuery(query = '') {
  */
 export function getPortalIntent(query) {
   const normalized = normalizeUserQuery(query);
+  const wordCount = normalized.split(/\s+/).filter(Boolean).length;
   const hasCenter = /\b(?:test|exam)?\s*cent(?:er|re)s?\b|\bvenues?\b/.test(normalized);
   const wantsRegistration = /\b(?:register|registration|partner|onboard|setup|set up|start|join|enroll)\b/.test(normalized);
   const wantsBooking = /\b(?:book|booking|conduct|host|hire|source|reserve)\b/.test(normalized);
+  const isCenterOwner = /\b(?:owner|proprietor|my\s+(?:test\s+)?cent(?:er|re)|i\s+have\s+(?:a\s+)?(?:test\s+)?cent(?:er|re))\b/.test(normalized);
 
   if (wantsRegistration && hasCenter) {
     return 'centre-registration';
   }
 
+  // A centre owner asking to conduct or host an exam needs the centre
+  // partnership/registration route, not the client booking portal.
+  if (isCenterOwner && wantsBooking && /\b(?:exam|examination)\b/.test(normalized)) {
+    return 'centre-registration';
+  }
+
   if (wantsBooking && hasCenter) {
+    return 'client-booking';
+  }
+
+  // A short request to conduct or host an exam is an exam-hosting request,
+  // even when the user does not mention a test centre explicitly.
+  if (
+    wordCount <= 7 &&
+    /\b(?:conduct|host)\b/.test(normalized) &&
+    /\b(?:exam|examination)s?\b/.test(normalized)
+  ) {
     return 'client-booking';
   }
 

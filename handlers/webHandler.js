@@ -1,10 +1,11 @@
+import crypto from 'crypto';
 import {
   processAIQuery,
   shouldUseAI,
   isAIAvailable,
   getFallbackResponse,
 } from "./aiHandler.js";
-import { getSiteProfile, normalizeSite } from "../config/siteConfig.js";
+import { normalizeSite } from "../config/siteConfig.js";
 import { getPortalIntent, normalizeUserQuery } from './intentMatcher.js';
 
 const sessions = new Map();
@@ -26,6 +27,12 @@ function streamTextToSocket(socket, text, { delayMs = 18 } = {}) {
     let i = 0;
 
     const timer = setInterval(() => {
+      if (!socket.connected) {
+        clearInterval(timer);
+        resolve(i);
+        return;
+      }
+
       if (i >= words.length) {
         clearInterval(timer);
         resolve(words.length);
@@ -41,8 +48,7 @@ function streamTextToSocket(socket, text, { delayMs = 18 } = {}) {
 function getSession(sessionId) {
   if (!sessions.has(sessionId)) {
     sessions.set(sessionId, {
-      state: 'GREETING',
-      lead: {}
+      state: 'GREETING'
     });
   }
 
@@ -60,18 +66,6 @@ export function updateSession(sessionId, data) {
   return getSession(sessionId);
 }
 
-function validateIndianPhoneNumber(phone) {
-  if (!phone || typeof phone !== 'string') return null;
-
-  const strippedPhone = phone.replace(/^(?:\+91|91|0)/, '');
-
-  if (/^[6-9]\d{9}$/.test(strippedPhone)) {
-    return strippedPhone;
-  }
-
-  return null;
-}
-
 export async function processMessage(
   socket,
   messageBody,
@@ -80,7 +74,6 @@ export async function processMessage(
   const body = (messageBody || "").trim();
   const site = normalizeSite(currentSite);
   const session = getSession(socket.id);
-  const siteProfile = getSiteProfile(site);
 
   if (!body) {
     return {
@@ -132,14 +125,20 @@ export async function processMessage(
     }
 
     if (lowerBody === "1") {
+      const servicesText = site === 'manpower'
+        ? "💼 **ManpowerX Services**\n\n" +
+          "We provide examination staffing, including invigilators, administrative staff, technical support, and security personnel for exam operations."
+        : site === 'bmtc'
+          ? "🏢 **BookMyTestCenter Services**\n\n" +
+            "We help clients find, verify, book, and manage examination centers, and provide a registration route for center owners who want to partner with us."
+          : "💻 **Our Services**\n\n" +
+            "We specialize in a range of examination solutions:\n\n" +
+            "*   **Computer-Based Testing (CBT)**: End-to-end infrastructure for online exams.\n" +
+            "*   **Exam Center Management**: Comprehensive management of test venues.\n" +
+            "*   **ManpowerX**: Our dedicated workforce and staffing solution.\n" +
+            "*   **BookMyTestCenter**: A one-stop portal for booking exam centers.";
       const response = {
-        text:
-          "💻 **Our Services**\n\n" +
-          "We specialize in a range of examination solutions:\n\n" +
-          "*   **Computer-Based Testing (CBT)**: End-to-end infrastructure for online exams.\n" +
-          "*   **Exam Center Management**: Comprehensive management of test venues.\n" +
-          "*   **ManpowerX**: Our dedicated workforce and staffing solution.\n" +
-          "*   **BookMyTestCenter**: A one-stop portal for booking exam centers.",
+        text: servicesText,
 
         buttons: [
           {
@@ -155,20 +154,23 @@ export async function processMessage(
 
       return updateSessionAndReturn(
         socket.id,
-        {
-          state: 'LEAD_PROMPT',
-          purpose: 'Our Services'
-        },
+        { state: 'GREETING' },
         response
       );
     }
 
     if (lowerBody === "2") {
+      const partnershipText = site === 'manpower'
+        ? "🤝 **Partner with ManpowerX**\n\n" +
+          "For examination staffing requirements or workforce partnerships, contact our team at info@testpanindia.com or +91 98101 47334."
+        : site === 'bmtc'
+          ? "🤝 **Partner with BookMyTestCenter**\n\n" +
+            "Test-center owners can register to partner with us at https://center.bookmytestcenter.com."
+          : "🤝 **Partner With Us**\n\n" +
+            "We are always looking to partner with institutions, colleges, and testing centers nationwide. " +
+            "Reach out to our team to learn how you can set up an exam venue with our IT and security support.";
       const response = {
-        text:
-          "🤝 **Partner With Us**\n\n" +
-          "We are always looking to partner with institutions, colleges, and testing centers nationwide. " +
-          "Reach out to our team to learn how you can set up a certified exam venue with our full IT and security support.",
+        text: partnershipText,
 
         buttons: [
           {
@@ -184,31 +186,24 @@ export async function processMessage(
 
       return updateSessionAndReturn(
         socket.id,
-        {
-          state: 'LEAD_PROMPT',
-          purpose: 'Partner with us'
-        },
+        { state: 'GREETING' },
         response
       );
     }
 
     if (lowerBody === "3") {
       let responseText;
-      let purpose;
-
       switch (site) {
         case 'manpower':
           responseText =
             "ℹ️ **About ManpowerX**\n\n" +
-            "ManpowerX is our specialized staffing service. We provide skilled and verified personnel—including invigilators, technical support, and administrative staff—to ensure examinations are conducted smoothly and securely across India.";
-          purpose = 'About ManpowerX';
+            "ManpowerX is our examination staffing service. We provide invigilators, technical support, and administrative staff for examination operations.";
           break;
 
         case 'bmtc':
           responseText =
             "ℹ️ **About BookMyTestCenter**\n\n" +
             "BookMyTestCenter (BMTC) is our one-stop digital platform for booking and managing examination centers. It streamlines finding, verifying, and securing test centers for assessment bodies nationwide.";
-          purpose = 'About BookMyTestCenter';
           break;
 
         case 'testpan':
@@ -216,16 +211,12 @@ export async function processMessage(
           responseText =
             "ℹ️ **About Testpan India**\n\n" +
             "Founded in 2016 by our CEO, **Mr. Rajesh Setia**, Testpan India is a premier provider of examination center management, IT infrastructure, and computer-based testing (CBT) solutions across India.";
-          purpose = 'About Testpan India';
           break;
       }
 
       return updateSessionAndReturn(
         socket.id,
-        {
-          state: 'LEAD_PROMPT',
-          purpose: purpose
-        },
+        { state: 'GREETING' },
         {
           text: responseText,
           buttons: [
@@ -237,16 +228,32 @@ export async function processMessage(
     }
 
     if (lowerBody === "4") {
+      const faqText = site === 'manpower'
+        ? "⁉️ **ManpowerX FAQs**\n\n" +
+          "*   **How do I mark attendance?**\n" +
+          "    Open Projects from the app navigation or tap a Project Card on the Home Screen.\n\n" +
+          "*   **How do I change my password?**\n" +
+          "    Open the Left Side Drawer, tap Settings, and select Reset Password.\n\n" +
+          "*   **How do I get help?**\n" +
+          "    Use Help & Support in the app or contact your assigned coordinator.\n\n" +
+          "Feel free to type your question below."
+        : site === 'bmtc'
+          ? "⁉️ **BookMyTestCenter FAQs**\n\n" +
+            "*   **How do I book an exam center?**\n" +
+            "    Visit https://clients.bookmytestcenter.com.\n\n" +
+            "*   **How do I register my test center?**\n" +
+            "    Visit https://center.bookmytestcenter.com.\n\n" +
+            "Feel free to type your question below."
+          : "⁉️ **Frequently Asked Questions**\n\n" +
+            "*   **How do I book a test center for an exam?**\n" +
+            "    Visit our client portal at https://clients.bookmytestcenter.com.\n\n" +
+            "*   **How do I register my test center?**\n" +
+            "    To partner with us, register at https://center.bookmytestcenter.com.\n\n" +
+            "*   **What is ManpowerX?**\n" +
+            "    ManpowerX is our dedicated staffing solution for invigilators and exam staff.\n\n" +
+            "Feel free to type your own question below to ask our AI assistant!";
       const response = {
-        text:
-          "⁉️ **Frequently Asked Questions**\n\n" +
-          "*   **How do I book a test center for an exam?**\n" +
-          "    You can visit our client portal at https://clients.bookmytestcenter.com\n\n" +
-          "*   **How do I register my test center?**\n" +
-          "    To partner with us, please register at https://center.bookmytestcenter.com\n\n" +
-          "*   **What is ManpowerX?**\n" +
-          "    ManpowerX is our dedicated staffing solution for invigilators and exam staff.\n\n" +
-          "Feel free to type your own question below to ask our AI assistant!",
+        text: faqText,
 
         buttons: [
           {
@@ -288,87 +295,6 @@ export async function processMessage(
           }
         ]
       };
-    }
-
-    /*
-     * Lead capture flow
-     */
-    if (session.state === 'LEAD_PROMPT') {
-      if (validateIndianPhoneNumber(body)) {
-        updateSession(socket.id, {
-          state: 'GREETING',
-          lead: { ...session.lead,
-            phone: body
-          }
-        });
-
-        const leadName = session.lead.name || 'there';
-
-        // This is the correct final step of lead capture, where we have the phone number.
-        // The purpose and website visited are attached to the lead data sent back to the client.
-        // The client-side JS will then emit a `save_user_lead` event with this data.
-        // The server's `socket.on('save_user_lead', ...)` listener handles the database save.
-        // This ensures that we only attempt to save a complete lead.
-        // The `leadData` property is a special key that the client looks for.
-        return {
-          text:
-            `Thanks! Our team will reach out to you shortly. ` +
-            `Is there anything else I can help with, ${leadName}?`,
-
-          buttons: getMainMenuResponse(site).buttons,
-
-          leadData: {
-            ...session.lead,
-            phone: body,
-            purposeOfVisit: session.purpose,
-            websiteVisited: siteProfile.name
-          }
-        };
-      }
-
-      // If the input is not a phone number, treat it as the user's name.
-      // The original `else if (shouldUseAI(body))` was too aggressive and
-      // was misinterpreting names as AI queries, breaking the flow.
-      // A simple name should not trigger the AI when we are expecting a name.
-      // We will only fall through to the AI if the input is clearly a question,
-      // not just any text that `shouldUseAI` might think is complex.
-      const isClearlyAQuestion = body.includes('?') || ['what', 'how', 'why', 'where', 'when', 'who'].some(q => body.toLowerCase().startsWith(q));
-
-      if (!isClearlyAQuestion) {
-        // This block now correctly captures the name.
-        const nameMatch = body.match(
-          /(?:my\s+name\s+is|i'm|i\s+am)\s+([a-z\s]+)/i
-        );
-
-        const name = nameMatch
-          ? nameMatch[1].trim()
-          : body;
-
-        const sanitizedName = name.slice(0, 50);
-
-        updateSession(socket.id, {
-          state: 'LEAD_PROMPT_PHONE',
-          lead: {
-            name: sanitizedName
-          }
-        });
-
-        return {
-          text:
-            `Got it, ${sanitizedName}! And what's the best phone number to reach you at?`,
-
-          buttons: [
-            {
-              label: "🏠 Main Menu",
-              value: "menu"
-            }
-          ]
-        };
-      }
-      // If it IS a question, we do nothing here and let it fall through
-      // to the `shouldUseAI(body)` check below, which is the correct behavior
-      // for handling follow-up questions.
-
     }
 
     /*
@@ -425,27 +351,6 @@ export async function processMessage(
             `${Date.now() - requestStart}ms end-to-end`
           );
 
-          const currentSession =
-            updateSession(socket.id, {});
-
-          if (
-            currentSession.state !== 'LEAD_CAPTURE_PHONE' &&
-            currentSession.state !== 'LEAD_PROMPT'
-          ) {
-            const leadPrompt = {
-              chunk:
-                `\n\nI hope that was helpful! To provide you with more detailed information, ` +
-                `could you please tell me your name?`
-            };
-
-            socket.emit('bot_chunk', leadPrompt);
-
-            updateSession(socket.id, {
-              state: 'LEAD_PROMPT',
-              purpose: `AI Query: "${body}"`
-            });
-          }
-
           return null;
         }
 
@@ -493,59 +398,6 @@ export async function processMessage(
       };
     }
 
-    /*
-     * Phone capture state.
-     */
-    if (session.state === 'LEAD_PROMPT_PHONE') {
-      const validatedPhone =
-        validateIndianPhoneNumber(body);
-
-      if (!validatedPhone) {
-        return {
-          text:
-            "Please enter a valid 10-digit Indian mobile number " +
-            "(e.g., 9876543210) so our team can reach out to you.",
-
-          buttons: [
-            {
-              label: "Skip",
-              value: "menu"
-            },
-            {
-              label: "🏠 Main Menu",
-              value: "menu"
-            }
-          ]
-        };
-      }
-
-      const finalSession = updateSession(
-        socket.id,
-        {
-          state: 'GREETING',
-          lead: {
-            ...session.lead,
-            phone: body
-          }
-        }
-      );
-
-      return {
-        text:
-          `Thanks, ${finalSession.lead.name}! ` +
-          `Our team will reach out to you shortly. ` +
-          `Is there anything else I can help with?`,
-
-        buttons: getMainMenuResponse(site).buttons,
-
-        leadData: {
-          ...finalSession.lead,
-          purposeOfVisit: finalSession.purpose,
-          websiteVisited: siteProfile.name
-        }
-      };
-    }
-
     const empatheticPreamble =
       "My apologies, I didn't quite understand that. " +
       "I'm still in training and learning new things every day! " +
@@ -579,6 +431,58 @@ export async function processMessage(
         }
       ]
     };
+  }
+}
+
+/**
+ * Processes one REST API message without requiring a Socket.IO connection.
+ * The existing processor can stream AI responses through socket events, so
+ * this adapter collects those events and returns the completed response.
+ */
+export async function processApiMessage(
+  messageBody,
+  currentSite = "testpan"
+) {
+  const sessionId = `api-${crypto.randomUUID()}`;
+  const events = [];
+  const socket = {
+    id: sessionId,
+    connected: true,
+    emit(event, data) {
+      events.push({ event, data });
+    }
+  };
+
+  try {
+    const response = await processMessage(socket, messageBody, currentSite);
+    if (response) {
+      return response;
+    }
+
+    const streamedText = events
+      .filter(({ event }) => event === 'bot_chunk')
+      .map(({ data }) => data?.chunk || '')
+      .join('');
+
+    if (streamedText) {
+      return {
+        text: streamedText,
+        buttons: [
+          { label: "⬅️ Back", value: "0" },
+          { label: "🏠 Main Menu", value: "menu" }
+        ]
+      };
+    }
+
+    return {
+      text: "Sorry, I was unable to generate a response. Please try again.",
+      buttons: [
+        { label: "⬅️ Back", value: "0" },
+        { label: "🏠 Main Menu", value: "menu" }
+      ]
+    };
+  } finally {
+    clearSession(sessionId);
   }
 }
 
@@ -654,9 +558,14 @@ function isSimplePortalQuery(query) {
       .filter(Boolean)
       .length;
 
+  const isCenterOwnerHostingQuery =
+    /\b(?:owner|proprietor|my\s+(?:test\s+)?cent(?:er|re)|i\s+have\s+(?:a\s+)?(?:test\s+)?cent(?:er|re))\b/.test(query) &&
+    /\b(?:conduct|host|organize|organise)\b/.test(query) &&
+    /\b(?:exam|examination)\b/.test(query);
+
   return (
-    wordCount <= 6 &&
-    !PORTAL_COMPLEXITY_MARKERS.test(query)
+    isCenterOwnerHostingQuery ||
+    (wordCount <= 6 && !PORTAL_COMPLEXITY_MARKERS.test(query))
   );
 }
 
